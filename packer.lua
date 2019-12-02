@@ -1,4 +1,4 @@
--- TilePack manifest parser and fixed-width shelf packer.
+-- TilePack manifest parser and padded shelf packer.
 local M = {}
 
 local function fail(msg) error("tilepack: " .. msg, 0) end
@@ -19,6 +19,11 @@ end
 
 function M.pack(items, opts)
   opts = opts or {}
+  local padding = opts.padding
+  if padding == nil then padding = 0 end
+  if type(padding) ~= "number" or padding ~= padding or padding < 0 or padding % 1 ~= 0 or padding == math.huge then
+    fail("padding must be a non-negative integer")
+  end
   local width = opts.width or 64
   local sorted = {}
   for i = 1, #items do
@@ -30,28 +35,30 @@ function M.pack(items, opts)
     return a.order < b.order
   end)
   local placements, shelves = {}, {}
-  local y, usedW, usedH = 0, 0, 0
+  local y, usedW, usedH = padding, 0, 0
   for _, it in ipairs(sorted) do
     local placed = false
     for _, s in ipairs(shelves) do
-      if s.h >= it.h and s.x + it.w <= width then
+      if s.h >= it.h and s.x + it.w + padding <= width then
         placements[it.name] = { x = s.x, y = s.y, w = it.w, h = it.h }
-        s.x = s.x + it.w
+        s.x = s.x + it.w + padding
         placed = true
         break
       end
     end
     if not placed then
-      if it.w > width then fail("width " .. width .. " cannot fit " .. it.name) end
-      shelves[#shelves + 1] = { y = y, h = it.h, x = it.w }
-      placements[it.name] = { x = 0, y = y, w = it.w, h = it.h }
-      y = y + it.h
+      if padding + it.w + padding > width then
+        fail("width " .. width .. " cannot fit " .. it.name .. " with padding " .. padding)
+      end
+      shelves[#shelves + 1] = { y = y, h = it.h, x = padding + it.w + padding }
+      placements[it.name] = { x = padding, y = y, w = it.w, h = it.h }
+      y = y + it.h + padding
     end
     local p = placements[it.name]
-    if p.x + p.w > usedW then usedW = p.x + p.w end
-    if p.y + p.h > usedH then usedH = p.y + p.h end
+    if p.x + p.w + padding > usedW then usedW = p.x + p.w + padding end
+    if p.y + p.h + padding > usedH then usedH = p.y + p.h + padding end
   end
-  return { width = width, height = usedH, placements = placements, count = #sorted, padding = 0, area = width * usedH }
+  return { width = width, height = usedH, placements = placements, padding = padding, count = #sorted, area = width * usedH }
 end
 
 return M
