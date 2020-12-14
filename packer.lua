@@ -4,13 +4,21 @@ local M = {}
 local function fail(msg) error("tilepack: " .. msg, 0) end
 
 function M.parse_manifest(text)
-  local items = {}
-  for line in (text .. "\n"):gmatch("(.-)\n") do
-    line = line:match("^%s*(.-)%s*$")
-    if line ~= "" and line:sub(1, 1) ~= "#" then
+  if type(text) ~= "string" then fail("manifest must be text") end
+  local items, seen = {}, {}
+  local order = 0
+  for raw in (text .. "\n"):gmatch("(.-)\n") do
+    local line = raw:gsub("\r$", ""):gsub("#.*$", ""):match("^%s*(.-)%s*$")
+    if line ~= "" then
       local name, w, h = line:match("^([%w_%-%.]+)%s+(%d+)%s+(%d+)$")
       if not name then fail("bad manifest line: " .. line) end
-      items[#items + 1] = { name = name, w = tonumber(w), h = tonumber(h), order = #items + 1 }
+      w, h = tonumber(w), tonumber(h)
+      if w < 1 or h < 1 then fail("sprite dimensions must be positive: " .. name) end
+      if w > 4096 or h > 4096 then fail("sprite too large: " .. name) end
+      if seen[name] then fail("duplicate sprite name: " .. name) end
+      seen[name] = true
+      order = order + 1
+      items[#items + 1] = { name = name, w = w, h = h, order = order }
     end
   end
   if #items == 0 then fail("manifest has no sprites") end
@@ -31,6 +39,7 @@ function M.pack(items, opts)
   end
   table.sort(sorted, function(a, b)
     if a.h ~= b.h then return a.h > b.h end
+    if a.w ~= b.w then return a.w > b.w end
     if a.name ~= b.name then return a.name < b.name end
     return a.order < b.order
   end)
