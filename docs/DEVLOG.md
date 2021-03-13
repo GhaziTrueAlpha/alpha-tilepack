@@ -3,3 +3,6 @@
 ## v0.2.0 — 2019-11-25
 - review add validated padding and padded atlas bounds to packer implementation notes in DEVLOG
 
+## v0.6.0 — 2021-03-13
+- clarify add deterministic Lua table formatter and use it in tilepack CLI implementation notes in DEVLOG
+
