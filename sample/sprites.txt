@@ -1,0 +1,9 @@
+# name width height
+hero_idle 16 24
+hero_run_1 16 24
+hero_run_2 16 24
+slime 12 10
+coin 8 8
+torch 10 18
+# larger prop
+crate 20 20
