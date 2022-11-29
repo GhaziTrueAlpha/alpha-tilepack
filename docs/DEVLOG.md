@@ -6,3 +6,6 @@
 ## v0.6.0 — 2021-03-13
 - clarify add deterministic Lua table formatter and use it in tilepack CLI implementation notes in DEVLOG
 
+## v0.9.0 — 2022-11-29
+- summarize add power-of-two atlas rounding to packer and CLI flag implementation notes in DEVLOG
+
