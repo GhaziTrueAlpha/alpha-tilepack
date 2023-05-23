@@ -3,6 +3,13 @@ local M = {}
 
 local function fail(msg) error("tilepack: " .. msg, 0) end
 
+local function pow2(n)
+  local p = 1
+  while p < n do p = p * 2 end
+  return p
+end
+M.pow2 = pow2
+
 function M.parse_manifest(text)
   if type(text) ~= "string" then fail("manifest must be text") end
   local items, seen = {}, {}
@@ -32,6 +39,7 @@ function M.pack(items, opts)
   if type(padding) ~= "number" or padding ~= padding or padding < 0 or padding % 1 ~= 0 or padding == math.huge then
     fail("padding must be a non-negative integer")
   end
+  local wantPow2 = opts.pow2 and true or false
   local width = opts.width or 64
   local sorted = {}
   for i = 1, #items do
@@ -67,7 +75,14 @@ function M.pack(items, opts)
     if p.x + p.w + padding > usedW then usedW = p.x + p.w + padding end
     if p.y + p.h + padding > usedH then usedH = p.y + p.h + padding end
   end
-  return { width = width, height = usedH, placements = placements, padding = padding, count = #sorted, area = width * usedH }
+  local aw, ah = usedW, usedH
+  if wantPow2 then
+    aw = pow2(aw)
+    ah = pow2(ah)
+  else
+    aw = width
+  end
+  return { width = aw, height = ah, placements = placements, padding = padding, count = #sorted, area = aw * ah }
 end
 
 return M
