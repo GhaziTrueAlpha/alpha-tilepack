@@ -9,3 +9,6 @@
 ## v0.9.0 — 2022-11-29
 - summarize add power-of-two atlas rounding to packer and CLI flag implementation notes in DEVLOG
 
+## v0.11.0 — 2023-06-04
+- refine extend CLI with padding output file stats help and validation implementation notes in DEVLOG
+
