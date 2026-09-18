@@ -1,7 +1,8 @@
--- TilePack manifest parser and padded shelf packer.
+-- TilePack shelf packer and sprite manifest parser.
 local M = {}
 
 local function fail(msg) error("tilepack: " .. msg, 0) end
+M.fail = fail
 
 local function pow2(n)
   local p = 1
@@ -40,10 +41,11 @@ function M.pack(items, opts)
     fail("padding must be a non-negative integer")
   end
   local wantPow2 = opts.pow2 and true or false
-  local width = opts.width or 64
+  local fixed = opts.width
   local sorted = {}
   for i = 1, #items do
-    sorted[i] = { name = items[i].name, w = items[i].w, h = items[i].h, order = items[i].order or i }
+    local it = items[i]
+    sorted[i] = { name = it.name, w = it.w, h = it.h, order = it.order or i }
   end
   table.sort(sorted, function(a, b)
     if a.h ~= b.h then return a.h > b.h end
@@ -51,38 +53,70 @@ function M.pack(items, opts)
     if a.name ~= b.name then return a.name < b.name end
     return a.order < b.order
   end)
-  local placements, shelves = {}, {}
-  local y, usedW, usedH = padding, 0, 0
+  local function try_pack(width)
+    local placements, shelves = {}, {}
+    local y = padding
+    local usedW, usedH = 0, 0
+    for _, it in ipairs(sorted) do
+      local placed = false
+      for _, s in ipairs(shelves) do
+        if s.h >= it.h and s.x + it.w + padding <= width then
+          placements[it.name] = { x = s.x, y = s.y, w = it.w, h = it.h }
+          s.x = s.x + it.w + padding
+          placed = true
+          break
+        end
+      end
+      if not placed then
+        if padding + it.w + padding > width then return nil end
+        shelves[#shelves + 1] = { y = y, h = it.h, x = padding + it.w + padding }
+        placements[it.name] = { x = padding, y = y, w = it.w, h = it.h }
+        y = y + it.h + padding
+      end
+      local p = placements[it.name]
+      if p.x + p.w + padding > usedW then usedW = p.x + p.w + padding end
+      if p.y + p.h + padding > usedH then usedH = p.y + p.h + padding end
+    end
+    local aw, ah = usedW, usedH
+    if wantPow2 then
+      aw = pow2(aw)
+      ah = pow2(ah)
+    end
+    return { width = aw, height = ah, placements = placements, padding = padding, count = #sorted, area = aw * ah }
+  end
+  if fixed ~= nil then
+    if type(fixed) ~= "number" or fixed < 1 or fixed % 1 ~= 0 then fail("width must be a positive integer") end
+    local res = try_pack(fixed)
+    if not res then fail("width " .. fixed .. " cannot fit the widest sprite with padding " .. padding) end
+    res.width = wantPow2 and pow2(fixed) or fixed
+    res.area = res.width * res.height
+    return res
+  end
+  local maxW, sumW = 0, 0
   for _, it in ipairs(sorted) do
-    local placed = false
-    for _, s in ipairs(shelves) do
-      if s.h >= it.h and s.x + it.w + padding <= width then
-        placements[it.name] = { x = s.x, y = s.y, w = it.w, h = it.h }
-        s.x = s.x + it.w + padding
-        placed = true
-        break
-      end
-    end
-    if not placed then
-      if padding + it.w + padding > width then
-        fail("width " .. width .. " cannot fit " .. it.name .. " with padding " .. padding)
-      end
-      shelves[#shelves + 1] = { y = y, h = it.h, x = padding + it.w + padding }
-      placements[it.name] = { x = padding, y = y, w = it.w, h = it.h }
-      y = y + it.h + padding
-    end
-    local p = placements[it.name]
-    if p.x + p.w + padding > usedW then usedW = p.x + p.w + padding end
-    if p.y + p.h + padding > usedH then usedH = p.y + p.h + padding end
+    if it.w > maxW then maxW = it.w end
+    sumW = sumW + it.w + padding
   end
-  local aw, ah = usedW, usedH
+  sumW = sumW + padding
+  local minW = maxW + 2 * padding
+  local best
+  local function consider(w)
+    local res = try_pack(w)
+    if res and (not best or res.area < best.area or (res.area == best.area and res.height < best.height)) then
+      best = res
+    end
+  end
   if wantPow2 then
-    aw = pow2(aw)
-    ah = pow2(ah)
+    local w, limit = pow2(minW), pow2(sumW)
+    while w <= limit do
+      consider(w)
+      w = w * 2
+    end
   else
-    aw = width
+    for w = minW, sumW do consider(w) end
   end
-  return { width = aw, height = ah, placements = placements, padding = padding, count = #sorted, area = aw * ah }
+  if not best then fail("unable to pack sprites") end
+  return best
 end
 
 return M

@@ -4,7 +4,7 @@ local packer = require("packer")
 local format = require("format")
 
 local function usage()
-  return "Usage: lua tilepack.lua <manifest> --width N [--padding N] [--pow2] [--out FILE]"
+  return "Usage: lua tilepack.lua <manifest> [--width N] [--padding N] [--pow2] [--out FILE]"
 end
 
 local function fail(msg, code)
@@ -28,7 +28,7 @@ while i <= #arg do
       outPath = v
     else
       local n = tonumber(v)
-      if not n or n < 0 or n % 1 ~= 0 or (a == "--width" and n < 1) then
+      if not n or n ~= n or n < 0 or n % 1 ~= 0 or (a == "--width" and n < 1) then
         fail("bad value for " .. a .. ": " .. v)
       end
       opts[a == "--width" and "width" or "padding"] = n
@@ -43,12 +43,14 @@ while i <= #arg do
   i = i + 1
 end
 if not manifest then fail("missing manifest path") end
-if not opts.width then fail("missing --width (or use a version with auto width)") end
 local fh, err = io.open(manifest, "rb")
 if not fh then fail("cannot read " .. manifest .. ": " .. tostring(err), 1) end
 local text = fh:read("a")
 fh:close()
-local atlas = packer.pack(packer.parse_manifest(text), opts)
+local ok, atlas = pcall(function()
+  return packer.pack(packer.parse_manifest(text), opts)
+end)
+if not ok then fail(tostring(atlas):gsub("^tilepack:%s*", ""), 1) end
 local luaText = format.to_lua(atlas)
 if outPath then
   local out, oerr = io.open(outPath, "wb")
