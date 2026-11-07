@@ -34,17 +34,26 @@ function M.parse_manifest(text)
 end
 
 function M.pack(items, opts)
+  if type(items) ~= "table" or #items == 0 then fail("sprite list must be a non-empty table") end
   opts = opts or {}
+  if type(opts) ~= "table" then fail("options must be a table") end
   local padding = opts.padding
   if padding == nil then padding = 0 end
-  if type(padding) ~= "number" or padding ~= padding or padding < 0 or padding % 1 ~= 0 or padding == math.huge then
-    fail("padding must be a non-negative integer")
+  if type(padding) ~= "number" or padding ~= padding or padding < 0 or padding % 1 ~= 0 or padding == math.huge or padding > 4096 then
+    fail("padding must be a non-negative integer up to 4096")
   end
   local wantPow2 = opts.pow2 and true or false
   local fixed = opts.width
   local sorted = {}
   for i = 1, #items do
     local it = items[i]
+    if type(it) ~= "table" or type(it.name) ~= "string" or it.name == "" then
+      fail("sprite " .. i .. " needs a non-empty name")
+    end
+    if type(it.w) ~= "number" or type(it.h) ~= "number" or it.w ~= it.w or it.h ~= it.h
+      or it.w < 1 or it.h < 1 or it.w % 1 ~= 0 or it.h % 1 ~= 0 or it.w > 4096 or it.h > 4096 then
+      fail("sprite '" .. it.name .. "' needs integer dimensions in 1..4096")
+    end
     sorted[i] = { name = it.name, w = it.w, h = it.h, order = it.order or i }
   end
   table.sort(sorted, function(a, b)
@@ -85,7 +94,9 @@ function M.pack(items, opts)
     return { width = aw, height = ah, placements = placements, padding = padding, count = #sorted, area = aw * ah }
   end
   if fixed ~= nil then
-    if type(fixed) ~= "number" or fixed < 1 or fixed % 1 ~= 0 then fail("width must be a positive integer") end
+    if type(fixed) ~= "number" or fixed ~= fixed or fixed < 1 or fixed % 1 ~= 0 or fixed == math.huge then
+      fail("width must be a positive integer")
+    end
     local res = try_pack(fixed)
     if not res then fail("width " .. fixed .. " cannot fit the widest sprite with padding " .. padding) end
     res.width = wantPow2 and pow2(fixed) or fixed
