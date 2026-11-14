@@ -4,15 +4,15 @@
 
 **Stack:** Lua
 
-**Status:** v0.13.0 development checkpoint (2026-06-26)
+**Status:** v0.17.0 development checkpoint (2026-11-14)
 
 ## Recent checkpoints
-- v0.8.0 (2022-11-18): add mixed sprite sample manifest with comments and varied sizes
-- v0.9.0 (2022-11-29): summarize add power-of-two atlas rounding to packer and CLI flag implementation notes in DEVLOG
-- v0.10.0 (2023-05-23): add power-of-two atlas rounding to packer and CLI flag
-- v0.11.0 (2023-06-04): refine extend CLI with padding output file stats help and validation implementation notes in DEVLOG
 - v0.12.0 (2026-06-19): extend CLI with padding output file stats help and validation
 - v0.13.0 (2026-06-26): prepare search minimum-area atlas widths with pow2-aware candidates implementation notes in DEVLOG
+- v0.14.0 (2026-09-18): search minimum-area atlas widths with pow2-aware candidates
+- v0.15.0 (2026-10-05): add packer auto-width pow2 format and error regression tests
+- v0.16.0 (2026-11-07): validate packer item shapes and harden manifest and padding edges
+- v0.17.0 (2026-11-14): tighten finalize tilepack script-dir loading formatted count and sample integration test implementation...
 
 ## Next milestone
-- v0.14.0: search minimum-area atlas widths with pow2-aware candidates
+- v1.0.0: finalize tilepack script-dir loading formatted count and sample integration test

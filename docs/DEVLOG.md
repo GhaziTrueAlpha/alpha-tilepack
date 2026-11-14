@@ -15,3 +15,6 @@
 ## v0.13.0 — 2026-06-26
 - prepare search minimum-area atlas widths with pow2-aware candidates implementation notes in DEVLOG
 
+## v0.17.0 — 2026-11-14
+- tighten finalize tilepack script-dir loading formatted count and sample integration test implementation...
+
