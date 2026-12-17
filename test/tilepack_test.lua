@@ -52,6 +52,7 @@ eq(ap.area, 256, "pow2 auto area")
 
 local lua = format.to_lua(atlas)
 check(lua:find("  width = 16,", 1, true) ~= nil, "format width line")
+check(lua:find("  count = 3,", 1, true) ~= nil, "format count line")
 check(lua:find('    ["a"] = { x = 1, y = 1, w = 8, h = 6 },', 1, true) ~= nil, "format frame line")
 check(lua:find('    ["b"] = { x = 1, y = 8, w = 4, h = 4 },', 1, true) ~= nil, "format second shelf frame")
 local chunk = load(lua)
@@ -61,10 +62,23 @@ eq(loaded.frames.a.x, 1, "loaded frame x")
 eq(loaded.frames.c.x, 10, "loaded second frame x")
 eq(loaded.frames.b.y, 8, "loaded frame y")
 eq(loaded.padding, 1, "loaded atlas padding")
+eq(loaded.count, 3, "loaded atlas count")
 
 local crlf = packer.parse_manifest("# header\r\n\r\nfoo 2 3 # trailing\r\n")
 eq(#crlf, 1, "crlf and comments ignored")
 eq(crlf[1].name, "foo", "crlf sprite name parsed")
+
+local sfh = assert(io.open("sample/sprites.txt", "rb"))
+local sample_items = packer.parse_manifest(sfh:read("a"))
+sfh:close()
+eq(#sample_items, 7, "sample sprite count")
+local sample_atlas = packer.pack(sample_items, { padding = 1, pow2 = true })
+check(sample_atlas.width >= sample_atlas.height, "sample atlas is landscape")
+local sample_lua = format.to_lua(sample_atlas)
+check(load(sample_lua) ~= nil, "sample atlas emits valid Lua")
+for _, it in ipairs(sample_items) do
+  check(sample_atlas.placements[it.name] ~= nil, "sample sprite placed: " .. it.name)
+end
 
 expect_error(function() packer.parse_manifest("") end, "no sprites", "empty manifest")
 expect_error(function() packer.parse_manifest("a 1 1\na 2 2\n") end, "duplicate", "duplicate sprite names")

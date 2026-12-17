@@ -14,6 +14,7 @@ function M.to_lua(atlas)
     string.format("  width = %d,", atlas.width),
     string.format("  height = %d,", atlas.height),
     string.format("  padding = %d,", atlas.padding or 0),
+    string.format("  count = %d,", atlas.count or #names),
     "  frames = {",
   }
   for _, name in ipairs(names) do

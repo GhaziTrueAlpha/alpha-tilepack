@@ -1,5 +1,8 @@
 #!/usr/bin/env lua
 -- TilePack CLI: pack a sprite manifest into a deterministic Lua atlas table.
+local script = arg and arg[0] or ""
+local dir = script:match("^(.*)[/\\][^/\\]+$") or "."
+package.path = dir .. "/?.lua;" .. package.path
 local packer = require("packer")
 local format = require("format")
 
@@ -47,11 +50,14 @@ local fh, err = io.open(manifest, "rb")
 if not fh then fail("cannot read " .. manifest .. ": " .. tostring(err), 1) end
 local text = fh:read("a")
 fh:close()
-local ok, atlas = pcall(function()
-  return packer.pack(packer.parse_manifest(text), opts)
+local ok, atlas, luaText = pcall(function()
+  local items = packer.parse_manifest(text)
+  local packed = packer.pack(items, opts)
+  return packed, format.to_lua(packed)
 end)
-if not ok then fail(tostring(atlas):gsub("^tilepack:%s*", ""), 1) end
-local luaText = format.to_lua(atlas)
+if not ok then
+  fail(tostring(atlas):gsub("^tilepack:%s*", ""), 1)
+end
 if outPath then
   local out, oerr = io.open(outPath, "wb")
   if not out then fail("cannot write " .. outPath .. ": " .. tostring(oerr), 1) end
